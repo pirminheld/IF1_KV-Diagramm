@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KV-Diagramm – Interaktive Sicherung</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --accent2:#0f766e;
+      --border:#dbe3ee;
+      --soft1:#e0ecff;
+      --soft2:#f0fdf4;
+      --soft3:#eef2ff;
+      --good:#dcfce7;
+      --good-border:#86efac;
+      --bad:#fee2e2;
+      --bad-border:#fca5a5;
+      --hint:#fef3c7;
+      --hint-border:#fcd34d;
+      --active:#dbeafe;
+      --group:#ede9fe;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;}
+    .wrap{max-width:1500px;margin:0 auto;padding:20px;}
+    h1,h2,h3{margin:0 0 10px;}
+    h1{font-size:2rem;}
+    h2{font-size:1.35rem;margin-top:10px;}
+    p{margin:8px 0;}
+    .hero{background:linear-gradient(135deg,var(--soft1),var(--soft2));border:1px solid var(--border);border-radius:18px;padding:22px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+    .hero-text{flex:1 1 520px;}
+    .hero-media{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end;}
+    .hero-media img{background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px;object-fit:contain;box-shadow:0 4px 12px rgba(31,41,55,.05);}
+    .hero-media img.logo{max-height:90px;max-width:220px;width:auto;height:auto;}
+    .hero-media img.qr{max-height:110px;max-width:110px;width:auto;height:auto;}
+    .grid{display:grid;gap:16px;grid-template-columns:1fr;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 6px 16px rgba(31,41,55,.06);min-width:0;}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(380px,1fr));gap:16px;}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;font-size:.92rem;margin:4px 6px 0 0;border:1px solid var(--border);background:#fff;}
+    .pill.blue{background:#dbeafe;border-color:#93c5fd;}
+    .pill.green{background:#dcfce7;border-color:#86efac;}
+    .pill.violet{background:#ede9fe;border-color:#c4b5fd;}
+    .result,.feedback{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;}
+    .feedback.good{background:var(--good);border-color:var(--good-border);}
+    .feedback.bad{background:var(--bad);border-color:var(--bad-border);}
+    .feedback.hint{background:var(--hint);border-color:var(--hint-border);}
+    table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed;}
+    th,td{border:1px solid var(--border);padding:10px;text-align:center;vertical-align:middle;word-break:break-word;}
+    th{background:var(--soft3);}
+    .active-row td,.highlight-row td{background:#dbeafe;font-weight:bold;}
+    .small{font-size:.93rem;color:var(--muted);margin-top:6px;}
+    button,input{font:inherit;}
+    button{border:none;background:var(--accent);color:white;padding:10px 14px;border-radius:12px;cursor:pointer;font-size:1rem;}
+    button.alt{background:var(--accent2);}
+    button.gray{background:#475569;}
+    button.light{background:#fff;color:var(--accent);border:1px solid var(--border);}
+    .btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+    .kmap2-wrap,.kmap3-wrap,.kmap4-wrap{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(320px,1fr) minmax(420px,1fr);}
+    .kmap2,.kmap3,.kmap4{display:grid;gap:6px;align-items:stretch;}
+    .kmap2{grid-template-columns:78px repeat(2,minmax(74px,1fr));max-width:330px;}
+    .kmap3{grid-template-columns:88px repeat(4,minmax(64px,1fr));max-width:430px;}
+    .kmap4{grid-template-columns:96px repeat(4,minmax(66px,1fr));max-width:460px;}
+    .corner,.label,.cell{border-radius:12px;min-height:54px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;}
+    .corner,.label{background:#eef4ff;border:1px solid #cfe0ff;font-weight:bold;line-height:1.15;}
+    .cell{border:2px solid #cbd5e1;background:#fff;position:relative;flex-direction:column;gap:4px;}
+    .cell.clickable{cursor:pointer;user-select:none;transition:.15s ease;}
+    .cell.clickable:hover{transform:scale(1.02);border-color:var(--accent);}
+    .cell.active{background:var(--active);border-color:var(--accent);}
+    .cell.grouped{box-shadow:inset 0 0 0 4px #7c3aed;background:var(--group);}
+    .cell.highlight{outline:4px solid rgba(37,99,235,.18);}
+    .val{font-size:1.25rem;font-weight:bold;line-height:1;}
+    .formula{font-family:'Courier New',Courier,monospace;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px;overflow-x:auto;margin-top:8px;}
+    .formula-input{width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#fff;margin-top:12px;}
+    .option-list{display:grid;gap:10px;margin-top:10px;}
+    .option{border:1px solid var(--border);border-radius:12px;padding:12px;background:#fbfdff;cursor:pointer;transition:.15s ease;}
+    .option:hover{border-color:var(--accent);background:#f3f7ff;}
+    .option.correct{background:var(--good);border-color:var(--good-border);}
+    .option.wrong{background:var(--bad);border-color:var(--bad-border);}
+    footer{margin-top:22px;text-align:center;color:var(--muted);font-size:.92rem;padding:10px 0 20px;}
+    footer a{color:var(--muted);text-decoration:none;border-bottom:1px solid #cbd5e1;font-size:.85rem;}
+    footer a:hover{color:var(--accent);border-bottom-color:var(--accent);}
+    @media (max-width:1100px){.grid-2,.kmap2-wrap,.kmap3-wrap,.kmap4-wrap{grid-template-columns:1fr;}}
+    @media (max-width:700px){h1{font-size:1.6rem;}.hero{padding:18px;}.hero-media img.logo{max-height:72px;}.hero-media img.qr{max-height:88px;max-width:88px;}.wrap{padding:12px;}.kmap4{grid-template-columns:72px repeat(4,minmax(50px,1fr));}.kmap3{grid-template-columns:74px repeat(4,minmax(48px,1fr));}.kmap2{grid-template-columns:70px repeat(2,minmax(60px,1fr));}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-text">
+        <h1>KV-Diagramm interaktiv verstehen</h1>
+        <p>Ergebnissicherung und Übung für Techniker: <strong>Wie ordne ich Wahrheitstabellen, Minterme und KV-Diagramme richtig zu und wie vereinfache ich daraus logische Funktionen?</strong></p>
+      </div>
+      <div class="hero-media">
+        <img src="QRCode.png" alt="QR-Code zur Seite" class="qr">
+        <img src="FTS_logo.png" alt="FTS Logo" class="logo">
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Wozu dient ein KV-Diagramm?</h2>
+        <p>Ein KV-Diagramm hilft dabei, logische Funktionen übersichtlich darzustellen und durch geschickte Gruppenbildung zu vereinfachen.</p>
+        <div class="row">
+          <span class="pill blue">Wahrheitstabelle → KV-Diagramm</span>
+          <span class="pill green">KV-Diagramm → vereinfachter Term</span>
+          <span class="pill violet">große Gruppen = weniger Variablen</span>
+        </div>
+        <div class="result"><strong>Merksatz:</strong><br>Benachbarte Felder im KV-Diagramm dürfen sich nur in <strong>genau einer Variable</strong> unterscheiden. Deshalb wird die Reihenfolge im <strong>Gray-Code</strong> gewählt.</div>
+      </section>
+
+      <section class="card">
+        <h2>2. Einstieg mit zwei Variablen</h2>
+        <p>Zum Einstieg wird der Zusammenhang zwischen Wahrheitstabelle und KV-Diagramm mit nur zwei Variablen dargestellt. Klicken Sie im kleinen KV-Diagramm auf die Felder. Die Wahrheitstabelle daneben wird direkt mitgeführt.</p>
+        <div class="kmap2-wrap">
+          <div>
+            <div class="btn-group">
+              <button onclick="loadMiniExample()">Beispiel laden</button>
+              <button class="alt" onclick="loadMiniGroupedExample()">Beispiel mit Gruppe laden</button>
+              <button class="gray" onclick="clearMini()">Zurücksetzen</button>
+            </div>
+            <div class="kmap2" id="kmap2" style="margin-top:12px;"></div>
+            <div class="result"><strong>Bezeichnung am Diagramm:</strong><br>Oben wird mit <strong>A̅</strong> und <strong>A</strong> gearbeitet, links mit <strong>B̅</strong> und <strong>B</strong>. Ein Überstrich bedeutet: Die Variable ist negiert.</div>
+          </div>
+          <div>
+            <table><thead><tr><th>Nr.</th><th>A</th><th>B</th><th>F</th></tr></thead><tbody id="miniTruth"></tbody></table>
+            <div id="miniFeedback" class="feedback hint">Wählen Sie im KV-Diagramm ein Feld aus oder laden Sie das Beispiel.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Beispiel mit drei Variablen</h2>
+        <p>Auch bei drei Variablen bleibt das Prinzip gleich. Benachbarte Felder unterscheiden sich nur in einer Variablen. Die Wahrheitstabelle steht wieder direkt daneben.</p>
+        <div class="kmap3-wrap">
+          <div>
+            <div class="btn-group">
+              <button onclick="loadTriExample()">Beispiel laden</button>
+              <button class="alt" onclick="loadTriGroupedExample()">Beispiel mit Gruppe laden</button>
+              <button class="gray" onclick="clearTri()">Zurücksetzen</button>
+            </div>
+            <div class="kmap3" id="kmap3" style="margin-top:12px;"></div>
+            <div class="result"><strong>Beispielidee:</strong><br>Für das Beispiel werden die Minterme <strong>m1, m3, m5, m7</strong> gesetzt. Daraus ergibt sich <strong>F = C</strong>.</div>
+          </div>
+          <div>
+            <table><thead><tr><th>Nr.</th><th>A</th><th>B</th><th>C</th><th>F</th></tr></thead><tbody id="triTruth"></tbody></table>
+            <div id="triFeedback" class="feedback hint">Wählen Sie im KV-Diagramm ein Feld aus oder laden Sie das Beispiel.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. Interaktives 4-Variablen-KV-Diagramm</h2>
+        <p>Mit vier Variablen entstehen <strong>16 Felder</strong>. Typisch ist die Aufteilung in <strong>AB</strong> und <strong>CD</strong>. Auch hier bleibt die <strong>Gray-Code-Reihenfolge</strong> erhalten.<br>Allgemein gilt: Mit jeder zusätzlichen Variablen verdoppelt sich die Anzahl der Felder. Also: <strong>n Variablen → 2<sup>n</sup> Felder</strong>.</p>
+        <div class="kmap4-wrap">
+          <div>
+            <div class="btn-group">
+              <button onclick="loadMainExample()">Beispiel laden</button>
+              <button class="alt" onclick="loadMainGroupedExample()">Beispiel mit Gruppe laden</button>
+              <button class="gray" onclick="clearMain()">Alles löschen</button>
+            </div>
+            <div class="kmap4" id="kmap4" style="margin-top:12px;"></div>
+            <div class="row" style="margin-top:10px;"><span class="pill blue">aktive 1</span><span class="pill violet">markierte Gruppe</span></div>
+          </div>
+          <div>
+            <table><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>F</th></tr></thead><tbody id="mainTruth"></tbody></table>
+            <div class="result"><strong>Beispiel-Funktion:</strong><div class="formula">F(A,B,C,D) = Σ m(0,2,8,10)</div><div class="formula">Vereinfachung: F = B̅ · D̅</div></div>
+            <div id="mainFeedback" class="feedback hint">Wählen Sie eine Tabellenzeile oder ein Feld im KV-Diagramm aus.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>5. Übung: Funktion in KV-Diagramm eintragen</h2>
+        <p>Gegeben ist die Funktion:</p>
+        <div class="formula">F(A,B,C) = Σ m(1,3,5,7)</div>
+        <p>Welche Aussage trifft zu?</p>
+        <div class="option-list" data-answer="1" id="ex1">
+          <div class="option">Im 3-Variablen-KV-Diagramm liegen die 1en diagonal und lassen sich nicht gruppieren.</div>
+          <div class="option">Im 3-Variablen-KV-Diagramm ergibt sich eine Vierergruppe und die Funktion vereinfacht sich zu F = C.</div>
+          <div class="option">Im 3-Variablen-KV-Diagramm ergibt sich eine Zweiergruppe und die Funktion vereinfacht sich zu F = A.</div>
+          <div class="option">Im 3-Variablen-KV-Diagramm erhält man F = B̅.</div>
+        </div>
+        <div id="fbEx1" class="feedback hint">Überlegen Sie: Welche Variable ist bei allen Mintermen konstant 1?</div>
+      </section>
+
+      <section class="card">
+        <h2>6. Übung: Wahrheitstabelle in Funktion umwandeln</h2>
+        <p>Die folgende Wahrheitstabelle beschreibt eine 2-Variablen-Funktion:</p>
+        <table><thead><tr><th>A</th><th>B</th><th>F</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>1</td></tr></tbody></table>
+        <p>Geben Sie den vereinfachten Term ein.</p>
+        <input id="termInput1" class="formula-input" type="text" placeholder="z. B. B oder B̅" />
+        <div class="btn-group"><button onclick="checkTerm1()">Überprüfen</button><button class="light" onclick="showHintTerm1()">Hinweis</button></div>
+        <div id="fbTerm1" class="feedback hint">Achten Sie darauf, welche Variable direkt die Ausgabe bestimmt.</div>
+      </section>
+
+      <section class="card">
+        <h2>7. Übung: Vom KV-Diagramm zurück zur Funktion</h2>
+        <p>Klicken Sie im folgenden kleinen 4-Felder-KV-Diagramm genau die Felder an, die zur Funktion <strong>F = A̅</strong> gehören. Danach können Sie Ihre Lösung überprüfen.</p>
+        <div class="grid-2">
+          <div><div class="btn-group"><button onclick="resetExerciseKMap()">Felder löschen</button><button class="alt" onclick="checkExerciseKMap()">Überprüfen</button><button class="light" onclick="showExerciseKMapSolution()">Lösung zeigen</button></div><div class="kmap2" id="exerciseKMap" style="margin-top:12px;"></div></div>
+          <div><div class="result"><strong>Aufgabenidee:</strong><br>Aus einem gegebenen Term werden die passenden 1en im KV-Diagramm markiert. So wird die Richtung <strong>Funktion → Diagramm</strong> gezielt trainiert.</div><div id="fbExerciseKMap" class="feedback hint">Denken Sie an die Spaltenbeschriftung mit A̅ und A.</div></div>
+        </div>
+      </section>
+
+      <section class="card"><h2>8. Regeln zur Gruppenbildung</h2><ul><li>Es dürfen nur Felder mit dem Wert 1 gruppiert werden.</li><li>Gruppen müssen 1, 2, 4, 8, ... Felder enthalten.</li><li>Gruppen sollen möglichst groß gewählt werden.</li><li>Randfelder sind benachbart.</li><li>Nur die konstanten Variablen bleiben im vereinfachten Term stehen.</li></ul></section>
+
+      <section class="card">
+        <h2>9. Kurze Selbstkontrolle</h2>
+        <div class="option-list" data-answer="0" id="ex2">
+          <div class="option">Benachbarte Felder unterscheiden sich nur in genau einer Variablen.</div>
+          <div class="option">Benachbarte Felder müssen immer in zwei Variablen unterschiedlich sein.</div>
+          <div class="option">Die Reihenfolge 00, 01, 10, 11 ist für das KV-Diagramm immer ideal.</div>
+          <div class="option">Im KV-Diagramm dürfen nur Zweiergruppen gebildet werden.</div>
+        </div>
+        <div id="fbEx2" class="feedback hint">Eine Aussage ist grundlegend richtig, drei Aussagen sind falsch.</div>
+      </section>
+	  
+	  <section class="card">
+		  <h2>10. Übung: 4-Variablen-Wahrheitstabelle ins KV-Diagramm übertragen und vereinfachen</h2>
+		  <p>
+			Übertragen Sie die gegebene Wahrheitstabelle in das KV-Diagramm. Klicken Sie dazu die passenden Felder an,
+			so dass an den richtigen Stellen die 1en stehen. Danach geben Sie den vereinfachten Term an.
+		  </p>
+
+		  <div class="grid-2">
+			<div>
+			  <table>
+				<thead>
+				  <tr><th>A</th><th>B</th><th>C</th><th>D</th><th>F</th></tr>
+				</thead>
+				<tbody id="taskTruth"></tbody>
+			  </table>
+			  <div class="result">
+				<strong>Aufgabe:</strong><br>
+				Übertragen Sie alle Zeilen mit <strong>F = 1</strong> in das KV-Diagramm und vereinfachen Sie anschließend die Funktion.
+			  </div>
+			</div>
+
+			<div>
+			  <div class="btn-group">
+				<button onclick="resetTaskKMap()">Felder löschen</button>
+				<button class="alt" onclick="checkTaskKMap()">KV prüfen</button>
+				<button class="light" onclick="showTaskSolution()">Lösung zeigen</button>
+			  </div>
+
+			  <div class="kmap4" id="taskKMap" style="margin-top:12px;"></div>
+
+			  <input
+				id="taskTermInput"
+				class="formula-input"
+				type="text"
+				placeholder="z. B. B̅ · D̅ oder B_ * D_ oder B'·D'"
+			  />
+
+			  <div class="small">
+				Eingabehilfe: Sie können auch <strong>B_</strong> oder <strong>B'</strong> für B̅ verwenden.
+			  </div>
+
+			  <div class="btn-group">
+				<button onclick="checkTaskTerm()">Term überprüfen</button>
+			  </div>
+
+			  <div id="fbTaskKMap" class="feedback hint">
+				Übertragen Sie zuerst die 1en aus der Wahrheitstabelle in das KV-Diagramm.
+			  </div>
+
+			  <div id="fbTaskTerm" class="feedback hint">
+				Geben Sie danach den vereinfachten Term an.
+			  </div>
+			</div>
+		  </div>
+		</section>
+	  
+</div>
+
+    <footer><a href="impressum.html">Impressum</a></footer>
+  </div>
+
+  
+<script>
+  const over = '̅';
+  const grayBits = ['00','01','11','10'];
+  const exampleMini = [2,3];
+  const exampleTri = [1,3,5,7];
+  const exampleMain = [0,2,8,10];
+  const exerciseSolution = [0,1];
+
+  const miniValues = new Array(4).fill(0);
+  const triValues = new Array(8).fill(0);
+  const mainValues = new Array(16).fill(0);
+  const exerciseValues = new Array(4).fill(0);
+  const taskValues = new Array(16).fill(0);
+
+  const miniCells = {}, miniRows = {};
+  const triCells = {}, triRows = {};
+  const mainCells = {}, mainRows = {};
+  const exerciseCells = {};
+  const taskCells = {};
+  
+  const taskSolution = [0, 2, 8, 10];
+
+  function bits(n, width){ return n.toString(2).padStart(width, '0'); }
+  function neg(v){ return v + over; }
+  function labelAB(bits2){
+    const a = bits2.charAt(0), b = bits2.charAt(1);
+    return (a === '0' ? neg('A') : 'A') + (b === '0' ? neg('B') : 'B');
+  }
+  function labelCD(bits2){
+    const c = bits2.charAt(0), d = bits2.charAt(1);
+    return (c === '0' ? neg('C') : 'C') + (d === '0' ? neg('D') : 'D');
+  }
+  function idx2FromPos(col,row){ return parseInt(String(col) + String(row), 2); }
+  function idx3FromPos(colBits,rowBit){ return parseInt(colBits + String(rowBit), 2); }
+  function idx4FromPos(colBits,rowBits){ return parseInt(colBits + rowBits, 2); }
+
+  function syncTruthRows(rowMap, values){
+    Object.keys(rowMap).forEach(function(key){
+      const idx = Number(key);
+      rowMap[idx].classList.toggle('highlight-row', values[idx] === 1);
+    });
+  }
+
+  function clearCellHighlights(cellMap){
+    Object.keys(cellMap).forEach(function(key){
+      cellMap[key].classList.remove('highlight');
+    });
+  }
+
+  function buildMiniKMap(){
+    const wrap = document.getElementById('kmap2');
+    wrap.innerHTML = '';
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = 'B / A';
+    wrap.appendChild(corner);
+
+    ['0','1'].forEach(function(col){
+      const lab = document.createElement('div');
+      lab.className = 'label';
+      lab.textContent = col === '0' ? neg('A') : 'A';
+      wrap.appendChild(lab);
+    });
+
+    ['0','1'].forEach(function(row){
+      const rowLab = document.createElement('div');
+      rowLab.className = 'label';
+      rowLab.textContent = row === '0' ? neg('B') : 'B';
+      wrap.appendChild(rowLab);
+
+      ['0','1'].forEach(function(col){
+        const idx = idx2FromPos(col, row);
+        const cell = document.createElement('div');
+        cell.className = 'cell clickable';
+        cell.innerHTML = '<div class="val">0</div>';
+        cell.addEventListener('click', function(){
+          miniValues[idx] = miniValues[idx] ? 0 : 1;
+          renderMini();
+          highlightMini(idx);
+        });
+        miniCells[idx] = cell;
+        wrap.appendChild(cell);
+      });
+    });
+  }
+
+  function buildMiniTruth(){
+    const body = document.getElementById('miniTruth');
+    body.innerHTML = '';
+    for(let i = 0; i < 4; i++){
+      const b = bits(i, 2);
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>m' + i + '</td><td>' + b.charAt(0) + '</td><td>' + b.charAt(1) + '</td><td class="fval">0</td>';
+      tr.addEventListener('click', function(){ highlightMini(i); });
+      miniRows[i] = tr;
+      body.appendChild(tr);
+    }
+  }
+
+  function renderMini(){
+    Object.keys(miniCells).forEach(function(key){
+      const idx = Number(key);
+      miniCells[idx].querySelector('.val').textContent = miniValues[idx];
+      miniCells[idx].classList.toggle('active', miniValues[idx] === 1);
+      miniRows[idx].querySelector('.fval').textContent = miniValues[idx];
+    });
+    syncTruthRows(miniRows, miniValues);
+  }
+
+  function highlightMini(idx){
+    clearCellHighlights(miniCells);
+    miniCells[idx].classList.add('highlight');
+    const b = bits(idx, 2);
+    document.getElementById('miniFeedback').className = 'feedback good';
+    document.getElementById('miniFeedback').innerHTML =
+      'Ausgewählt wurde mit <strong>A=' + b.charAt(0) + '</strong> und <strong>B=' + b.charAt(1) + '</strong>. Das Feld steht also direkt für diese Zeile der Wahrheitstabelle.';
+  }
+
+  function loadMiniExample(){
+    miniValues.fill(0);
+    exampleMini.forEach(function(i){ miniValues[i] = 1; });
+    renderMini();
+    Object.keys(miniCells).forEach(function(key){ miniCells[key].classList.remove('grouped'); });
+    document.getElementById('miniFeedback').className = 'feedback good';
+    document.getElementById('miniFeedback').innerHTML =
+      'Beispiel geladen: Die beiden 1en liegen nebeneinander und ergeben <strong>F = B</strong>.';
+  }
+
+  function loadMiniGroupedExample(){
+    loadMiniExample();
+    exampleMini.forEach(function(i){ miniCells[i].classList.add('grouped'); });
+    document.getElementById('miniFeedback').innerHTML =
+      'Beispiel mit Gruppe geladen: Die beiden markierten 1en bilden eine Zweiergruppe. Konstant bleibt <strong>B = 1</strong>. Deshalb gilt <strong>F = B</strong>.';
+  }
+
+  function clearMini(){
+    miniValues.fill(0);
+    renderMini();
+    Object.keys(miniCells).forEach(function(key){ miniCells[key].classList.remove('highlight', 'grouped'); });
+    document.getElementById('miniFeedback').className = 'feedback hint';
+    document.getElementById('miniFeedback').textContent = 'Das kleine KV-Diagramm wurde zurückgesetzt.';
+  }
+
+  function buildTriKMap(){
+    const wrap = document.getElementById('kmap3');
+    wrap.innerHTML = '';
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = 'C / AB';
+    wrap.appendChild(corner);
+
+    grayBits.forEach(function(colBits){
+      const lab = document.createElement('div');
+      lab.className = 'label';
+      lab.textContent = labelAB(colBits);
+      wrap.appendChild(lab);
+    });
+
+    ['0','1'].forEach(function(row){
+      const rowLab = document.createElement('div');
+      rowLab.className = 'label';
+      rowLab.textContent = row === '0' ? neg('C') : 'C';
+      wrap.appendChild(rowLab);
+
+      grayBits.forEach(function(colBits){
+        const idx = idx3FromPos(colBits, row);
+        const cell = document.createElement('div');
+        cell.className = 'cell clickable';
+        cell.innerHTML = '<div class="val">0</div>';
+        cell.addEventListener('click', function(){
+          triValues[idx] = triValues[idx] ? 0 : 1;
+          renderTri();
+          highlightTri(idx);
+        });
+        triCells[idx] = cell;
+        wrap.appendChild(cell);
+      });
+    });
+  }
+
+  function buildTriTruth(){
+    const body = document.getElementById('triTruth');
+    body.innerHTML = '';
+    for(let i = 0; i < 8; i++){
+      const b = bits(i, 3);
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>m' + i + '</td><td>' + b.charAt(0) + '</td><td>' + b.charAt(1) + '</td><td>' + b.charAt(2) + '</td><td class="fval">0</td>';
+      tr.addEventListener('click', function(){ highlightTri(i); });
+      triRows[i] = tr;
+      body.appendChild(tr);
+    }
+  }
+
+  function renderTri(){
+    Object.keys(triCells).forEach(function(key){
+      const idx = Number(key);
+      triCells[idx].querySelector('.val').textContent = triValues[idx];
+      triCells[idx].classList.toggle('active', triValues[idx] === 1);
+      triRows[idx].querySelector('.fval').textContent = triValues[idx];
+    });
+    syncTruthRows(triRows, triValues);
+  }
+
+  function highlightTri(idx){
+    clearCellHighlights(triCells);
+    triCells[idx].classList.add('highlight');
+    const b = bits(idx, 3);
+    document.getElementById('triFeedback').className = 'feedback good';
+    document.getElementById('triFeedback').innerHTML =
+      'Ausgewählt wurde mit <strong>A=' + b.charAt(0) + ', B=' + b.charAt(1) + ', C=' + b.charAt(2) + '</strong>. Das Feld steht also direkt für diese Zeile der Wahrheitstabelle.';
+  }
+
+  function loadTriExample(){
+    triValues.fill(0);
+    exampleTri.forEach(function(i){ triValues[i] = 1; });
+    renderTri();
+    Object.keys(triCells).forEach(function(key){ triCells[key].classList.remove('grouped'); });
+    document.getElementById('triFeedback').className = 'feedback good';
+    document.getElementById('triFeedback').innerHTML = 'Beispiel geladen: Daraus ergibt sich <strong>F = C</strong>.';
+  }
+
+  function loadTriGroupedExample(){
+    loadTriExample();
+    exampleTri.forEach(function(i){ triCells[i].classList.add('grouped'); });
+    document.getElementById('triFeedback').innerHTML =
+      'Beispiel mit Gruppe geladen: Die vier markierten 1en bilden eine Vierergruppe. Konstant bleibt <strong>C = 1</strong>. Deshalb gilt <strong>F = C</strong>.';
+  }
+
+  function clearTri(){
+    triValues.fill(0);
+    renderTri();
+    Object.keys(triCells).forEach(function(key){ triCells[key].classList.remove('highlight', 'grouped'); });
+    document.getElementById('triFeedback').className = 'feedback hint';
+    document.getElementById('triFeedback').textContent = 'Das 3-Variablen-KV-Diagramm wurde zurückgesetzt.';
+  }
+
+  function buildMainKMap(){
+    const wrap = document.getElementById('kmap4');
+    wrap.innerHTML = '';
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = 'CD / AB';
+    wrap.appendChild(corner);
+
+    grayBits.forEach(function(colBits){
+      const lab = document.createElement('div');
+      lab.className = 'label';
+      lab.textContent = labelAB(colBits);
+      wrap.appendChild(lab);
+    });
+
+    grayBits.forEach(function(rowBits){
+      const rowLab = document.createElement('div');
+      rowLab.className = 'label';
+      rowLab.textContent = labelCD(rowBits);
+      wrap.appendChild(rowLab);
+
+      grayBits.forEach(function(colBits){
+        const idx = idx4FromPos(colBits, rowBits);
+        const cell = document.createElement('div');
+        cell.className = 'cell clickable';
+        cell.innerHTML = '<div class="val">0</div>';
+        cell.addEventListener('click', function(){
+          mainValues[idx] = mainValues[idx] ? 0 : 1;
+          renderMain();
+          highlightMain(idx);
+        });
+        mainCells[idx] = cell;
+        wrap.appendChild(cell);
+      });
+    });
+  }
+
+  function buildMainTruth(){
+    const body = document.getElementById('mainTruth');
+    body.innerHTML = '';
+    for(let i = 0; i < 16; i++){
+      const b = bits(i, 4);
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + b.charAt(0) + '</td><td>' + b.charAt(1) + '</td><td>' + b.charAt(2) + '</td><td>' + b.charAt(3) + '</td><td class="fval">0</td>';
+      tr.addEventListener('click', function(){ highlightMain(i); });
+      mainRows[i] = tr;
+      body.appendChild(tr);
+    }
+  }
+
+  function renderMain(){
+    Object.keys(mainCells).forEach(function(key){
+      const idx = Number(key);
+      mainCells[idx].querySelector('.val').textContent = mainValues[idx];
+      mainCells[idx].classList.toggle('active', mainValues[idx] === 1);
+      mainRows[idx].querySelector('.fval').textContent = mainValues[idx];
+    });
+    syncTruthRows(mainRows, mainValues);
+  }
+
+  function highlightMain(idx){
+    clearCellHighlights(mainCells);
+    mainCells[idx].classList.add('highlight');
+    const b = bits(idx, 4);
+    document.getElementById('mainFeedback').className = 'feedback good';
+    document.getElementById('mainFeedback').innerHTML =
+      'Auswahl mit <strong>A=' + b.charAt(0) + ', B=' + b.charAt(1) + ', C=' + b.charAt(2) + ', D=' + b.charAt(3) + '</strong>. Genau diese Kombination wird im KV-Diagramm durch das gewählte Feld dargestellt.';
+  }
+
+  function loadMainExample(){
+    mainValues.fill(0);
+    exampleMain.forEach(function(i){ mainValues[i] = 1; });
+    renderMain();
+    Object.keys(mainCells).forEach(function(key){ mainCells[key].classList.remove('grouped'); });
+    document.getElementById('mainFeedback').className = 'feedback good';
+    document.getElementById('mainFeedback').innerHTML = 'Beispiel geladen: Vier passende 1en wurden gesetzt.';
+  }
+
+  function loadMainGroupedExample(){
+    loadMainExample();
+    exampleMain.forEach(function(i){ mainCells[i].classList.add('grouped'); });
+    document.getElementById('mainFeedback').innerHTML =
+      'Beispiel mit Gruppe geladen: Die Vierergruppe ist markiert. Konstant bleiben <strong>B = 0</strong> und <strong>D = 0</strong>. Deshalb folgt die Vereinfachung <strong>F = B̅ · D̅</strong>.';
+  }
+
+  function clearMain(){
+    mainValues.fill(0);
+    renderMain();
+    Object.keys(mainCells).forEach(function(key){ mainCells[key].classList.remove('highlight', 'grouped'); });
+    document.getElementById('mainFeedback').className = 'feedback hint';
+    document.getElementById('mainFeedback').textContent = 'Das große KV-Diagramm wurde zurückgesetzt.';
+  }
+
+  function bindChoiceExercise(containerId, feedbackId){
+    const container = document.getElementById(containerId);
+    const options = Array.from(container.querySelectorAll('.option'));
+    const answer = Number(container.dataset.answer);
+    const fb = document.getElementById(feedbackId);
+    options.forEach(function(opt, idx){
+      opt.addEventListener('click', function(){
+        options.forEach(function(o){ o.classList.remove('correct', 'wrong'); });
+        if(idx === answer){
+          opt.classList.add('correct');
+          fb.className = 'feedback good';
+          fb.textContent = 'Richtig. Die Aussage ist korrekt.';
+        } else {
+          opt.classList.add('wrong');
+          options[answer].classList.add('correct');
+          fb.className = 'feedback bad';
+          fb.textContent = 'Noch nicht richtig. Die grün markierte Antwort ist korrekt.';
+        }
+      });
+    });
+  }
+
+  function normalizeTerm(value){
+    let v = value || '';
+    v = v.split(' ').join('');
+    v = v.split('A̅').join('A_');
+    v = v.split('B̅').join('B_');
+    v = v.split('C̅').join('C_');
+    v = v.split('D̅').join('D_');
+    v = v.split("A'").join('A_');
+    v = v.split("B'").join('B_');
+    v = v.split("C'").join('C_');
+    v = v.split("D'").join('D_');
+    return v.toUpperCase();
+  }
+
+  function checkTerm1(){
+    const val = normalizeTerm(document.getElementById('termInput1').value);
+    const fb = document.getElementById('fbTerm1');
+    if(val === 'B'){
+      fb.className = 'feedback good';
+      fb.textContent = 'Richtig. Die Ausgabe hängt nur von B ab. Daher gilt F = B.';
+    } else {
+      fb.className = 'feedback bad';
+      fb.textContent = 'Noch nicht richtig. Prüfen Sie, in welchen Zeilen F genau dann 1 wird.';
+    }
+  }
+
+  function showHintTerm1(){
+    const fb = document.getElementById('fbTerm1');
+    fb.className = 'feedback hint';
+    fb.textContent = 'Hinweis: Immer wenn B = 1 ist, wird auch F = 1, unabhängig von A.';
+  }
+
+  function buildExerciseKMap(){
+    const wrap = document.getElementById('exerciseKMap');
+    wrap.innerHTML = '';
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = 'B / A';
+    wrap.appendChild(corner);
+
+    ['0','1'].forEach(function(col){
+      const lab = document.createElement('div');
+      lab.className = 'label';
+      lab.textContent = col === '0' ? neg('A') : 'A';
+      wrap.appendChild(lab);
+    });
+
+    ['0','1'].forEach(function(row){
+      const rowLab = document.createElement('div');
+      rowLab.className = 'label';
+      rowLab.textContent = row === '0' ? neg('B') : 'B';
+      wrap.appendChild(rowLab);
+
+      ['0','1'].forEach(function(col){
+        const idx = idx2FromPos(col, row);
+        const cell = document.createElement('div');
+        cell.className = 'cell clickable';
+        cell.innerHTML = '<div class="val">0</div>';
+        cell.addEventListener('click', function(){
+          exerciseValues[idx] = exerciseValues[idx] ? 0 : 1;
+          renderExerciseKMap();
+        });
+        exerciseCells[idx] = cell;
+        wrap.appendChild(cell);
+      });
+    });
+  }
+
+  function renderExerciseKMap(){
+    Object.keys(exerciseCells).forEach(function(key){
+      const idx = Number(key);
+      exerciseCells[idx].querySelector('.val').textContent = exerciseValues[idx];
+      exerciseCells[idx].classList.toggle('active', exerciseValues[idx] === 1);
+      exerciseCells[idx].classList.remove('grouped');
+    });
+  }
+
+  function resetExerciseKMap(){
+    exerciseValues.fill(0);
+    renderExerciseKMap();
+    document.getElementById('fbExerciseKMap').className = 'feedback hint';
+    document.getElementById('fbExerciseKMap').textContent = 'Alle Felder wurden gelöscht.';
+  }
+
+  function checkExerciseKMap(){
+    const ok = exerciseSolution.every(function(i){ return exerciseValues[i] === 1; }) &&
+               exerciseValues.filter(function(v){ return v === 1; }).length === exerciseSolution.length;
+    const fb = document.getElementById('fbExerciseKMap');
+    if(ok){
+      fb.className = 'feedback good';
+      fb.textContent = 'Richtig. Für F = A̅ müssen beide Felder der linken Spalte markiert werden.';
+    } else {
+      fb.className = 'feedback bad';
+      fb.textContent = 'Noch nicht richtig. Bei A̅ sind genau die Felder der linken Spalte gesucht.';
+    }
+  }
+
+  function showExerciseKMapSolution(){
+    exerciseValues.fill(0);
+    exerciseSolution.forEach(function(i){ exerciseValues[i] = 1; });
+    renderExerciseKMap();
+    exerciseSolution.forEach(function(i){ exerciseCells[i].classList.add('grouped'); });
+    const fb = document.getElementById('fbExerciseKMap');
+    fb.className = 'feedback good';
+    fb.textContent = 'Lösung eingeblendet: Die linke Spalte entspricht A̅.';
+  }
+  
+  function buildTaskTruth() {
+  const body = document.getElementById('taskTruth');
+  body.innerHTML = '';
+
+  for (let i = 0; i < 16; i++) {
+    const b = bits(i, 4);
+    const f = taskSolution.indexOf(i) !== -1 ? 1 : 0;
+    const tr = document.createElement('tr');
+
+    tr.innerHTML =
+      '<td>' + b.charAt(0) + '</td>' +
+      '<td>' + b.charAt(1) + '</td>' +
+      '<td>' + b.charAt(2) + '</td>' +
+      '<td>' + b.charAt(3) + '</td>' +
+      '<td>' + f + '</td>';
+
+    if (f === 1) {
+      tr.classList.add('highlight-row');
+    }
+
+    body.appendChild(tr);
+  }
+}
+
+function buildTaskKMap() {
+  const wrap = document.getElementById('taskKMap');
+  wrap.innerHTML = '';
+
+  const corner = document.createElement('div');
+  corner.className = 'corner';
+  corner.textContent = 'CD / AB';
+  wrap.appendChild(corner);
+
+  grayBits.forEach(function(colBits) {
+    const lab = document.createElement('div');
+    lab.className = 'label';
+    lab.textContent = labelAB(colBits);
+    wrap.appendChild(lab);
+  });
+
+  grayBits.forEach(function(rowBits) {
+    const rowLab = document.createElement('div');
+    rowLab.className = 'label';
+    rowLab.textContent = labelCD(rowBits);
+    wrap.appendChild(rowLab);
+
+    grayBits.forEach(function(colBits) {
+      const idx = idx4FromPos(colBits, rowBits);
+      const cell = document.createElement('div');
+      cell.className = 'cell clickable';
+      cell.innerHTML = '<div class="val">0</div>';
+
+      cell.addEventListener('click', function() {
+        taskValues[idx] = taskValues[idx] ? 0 : 1;
+        renderTaskKMap();
+      });
+
+      taskCells[idx] = cell;
+      wrap.appendChild(cell);
+    });
+  });
+}
+
+function renderTaskKMap() {
+  Object.keys(taskCells).forEach(function(key) {
+    const idx = Number(key);
+    taskCells[idx].querySelector('.val').textContent = taskValues[idx];
+    taskCells[idx].classList.toggle('active', taskValues[idx] === 1);
+    taskCells[idx].classList.remove('grouped');
+  });
+}
+
+function resetTaskKMap() {
+  taskValues.fill(0);
+  renderTaskKMap();
+
+  Object.keys(taskCells).forEach(function(key) {
+    taskCells[key].classList.remove('highlight', 'grouped');
+  });
+
+  document.getElementById('taskTermInput').value = '';
+  document.getElementById('fbTaskKMap').className = 'feedback hint';
+  document.getElementById('fbTaskKMap').textContent =
+    'Übertragen Sie zuerst die 1en aus der Wahrheitstabelle in das KV-Diagramm.';
+
+  document.getElementById('fbTaskTerm').className = 'feedback hint';
+  document.getElementById('fbTaskTerm').textContent =
+    'Geben Sie danach den vereinfachten Term an.';
+}
+
+function checkTaskKMap() {
+  let selected = [];
+
+  Object.keys(taskCells).forEach(function(key) {
+    const idx = Number(key);
+    taskCells[idx].classList.remove('grouped', 'highlight');
+    if (taskValues[idx] === 1) {
+      selected.push(idx);
+    }
+  });
+
+  const ok =
+    selected.length === taskSolution.length &&
+    taskSolution.every(function(i) {
+      return selected.indexOf(i) !== -1;
+    });
+
+  const fb = document.getElementById('fbTaskKMap');
+
+  if (ok) {
+    taskSolution.forEach(function(i) {
+      taskCells[i].classList.add('grouped');
+    });
+    fb.className = 'feedback good';
+    fb.textContent = 'Richtig. Die 1en wurden korrekt in das KV-Diagramm übertragen.';
+  } else {
+    taskSolution.forEach(function(i) {
+      taskCells[i].classList.add('highlight');
+    });
+    fb.className = 'feedback bad';
+    fb.textContent = 'Noch nicht richtig. Die markierten Felder gehören zur Lösung.';
+  }
+}
+
+function checkTaskTerm() {
+  const val = normalizeProduct(document.getElementById('taskTermInput').value);
+  const fb = document.getElementById('fbTaskTerm');
+
+  if (val === 'B_*D_' || val === 'D_*B_') {
+    fb.className = 'feedback good';
+    fb.textContent = 'Richtig. Die vereinfachte Funktion lautet F = B̅ · D̅.';
+  } else {
+    fb.className = 'feedback bad';
+    fb.textContent = 'Noch nicht richtig. Achten Sie darauf, welche Variablen in der Vierergruppe konstant bleiben.';
+  }
+}
+
+function showTaskSolution() {
+  resetTaskKMap();
+
+  taskSolution.forEach(function(i) {
+    taskValues[i] = 1;
+  });
+
+  renderTaskKMap();
+
+  taskSolution.forEach(function(i) {
+    taskCells[i].classList.add('grouped');
+  });
+
+  document.getElementById('taskTermInput').value = 'B̅ · D̅';
+
+  document.getElementById('fbTaskKMap').className = 'feedback good';
+  document.getElementById('fbTaskKMap').textContent =
+    'Lösung eingeblendet: Die 1en stehen an den richtigen Positionen im KV-Diagramm.';
+
+  document.getElementById('fbTaskTerm').className = 'feedback good';
+  document.getElementById('fbTaskTerm').textContent =
+    'Der vereinfachte Term lautet F = B̅ · D̅.';
+}
+
+function normalizeTerm(value){
+  let v = value || '';
+  v = v.split(' ').join('');
+  v = v.split('A̅').join('A_');
+  v = v.split('B̅').join('B_');
+  v = v.split('C̅').join('C_');
+  v = v.split('D̅').join('D_');
+  v = v.split("A'").join('A_');
+  v = v.split("B'").join('B_');
+  v = v.split("C'").join('C_');
+  v = v.split("D'").join('D_');
+  return v.toUpperCase();
+}
+
+function normalizeProduct(value){
+  let v = normalizeTerm(value);
+  v = v.split('·').join('*');
+  v = v.split('.').join('*');
+  v = v.split('×').join('*');
+  return v;
+}
+
+  buildMiniKMap();
+  buildMiniTruth();
+  renderMini();
+  buildTriKMap();
+  buildTriTruth();
+  renderTri();
+  buildMainKMap();
+  buildMainTruth();
+  renderMain();
+  buildExerciseKMap();
+  renderExerciseKMap();
+  buildTaskTruth();
+  buildTaskKMap();
+  renderTaskKMap();
+  bindChoiceExercise('ex1', 'fbEx1');
+  bindChoiceExercise('ex2', 'fbEx2');
+</script>
+
+</body>
+</html>
